@@ -1,0 +1,38 @@
+{
+    "std": [
+        "std",
+        "reYIK",
+        "module",
+        2
+    ],
+    "sfu_pkg": [
+        "sfu_pkg",
+        "RHvx8",
+        "module",
+        3
+    ],
+    "skid_buffer": [
+        "skid_buffer",
+        "sSYWF",
+        "module",
+        4
+    ],
+    "plf_unit_gelu_0000": [
+        "plf_unit_gelu_0000",
+        "U84z3",
+        "module",
+        5
+    ],
+    "tb_sfu_top": [
+        "tb_sfu_top",
+        "u9wR5",
+        "module",
+        6
+    ],
+    "...MASTER...": [
+        "SIM",
+        "amcQw",
+        "module",
+        7
+    ]
+}

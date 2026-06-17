@@ -1,0 +1,9 @@
+{"vcs1":{"timestamp_begin":1781102901.037505250, "rt":0.44, "ut":0.16, "st":0.06}}
+{"vcselab":{"timestamp_begin":1781102901.588511016, "rt":0.33, "ut":0.13, "st":0.04}}
+{"link":{"timestamp_begin":1781102901.999461096, "rt":0.14, "ut":0.08, "st":0.06}}
+{"SNPS_VCS_INTERNAL_ROOT_START_TIME": 1781102900.262253374}
+{"VCS_COMP_START_TIME": 1781102900.262253374}
+{"VCS_COMP_END_TIME": 1781102902.877454443}
+{"VCS_USER_OPTIONS": "-sverilog -debug_access+all-memcbk -debug_region+cell -full64 +incdir+/home/alan/Desktop/aoc/src +incdir+/home/alan/Desktop/aoc/sim +define+TEST_GELU /home/alan/Desktop/aoc/src/sfu_pkg.sv /home/alan/Desktop/aoc/src/skid_buffer.sv /home/alan/Desktop/aoc/src/plf_unit_gelu.sv /home/alan/Desktop/aoc/src/plf_unit_shared.sv /home/alan/Desktop/aoc/src/gelu_sfu.sv /home/alan/Desktop/aoc/src/softmax_sfu.sv /home/alan/Desktop/aoc/src/layernorm_sfu.sv /home/alan/Desktop/aoc/src/sfu_top.sv /home/alan/Desktop/aoc/sim/tb_sfu_top.sv -R"}
+{"vcs1": {"peak_mem": 283152}}
+{"vcselab": {"peak_mem": 158632}}

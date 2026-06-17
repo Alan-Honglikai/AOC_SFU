@@ -1,0 +1,9 @@
+/home/alan/Desktop/aoc/sim/tb_sfu_top.sv
+/home/alan/Desktop/aoc/src/gelu_sfu.sv
+/home/alan/Desktop/aoc/src/layernorm_sfu.sv
+/home/alan/Desktop/aoc/src/plf_unit_gelu.sv
+/home/alan/Desktop/aoc/src/plf_unit_shared.sv
+/home/alan/Desktop/aoc/src/sfu_pkg.sv
+/home/alan/Desktop/aoc/src/sfu_top.sv
+/home/alan/Desktop/aoc/src/skid_buffer.sv
+/home/alan/Desktop/aoc/src/softmax_sfu.sv

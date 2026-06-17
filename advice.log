@@ -1,0 +1,6 @@
+混合式硬體流水線 (Hybrid Pipeline)
+將這兩種方法融合，設計出一個「低面積、高吞吐」的 Datapath。在你的架構圖或論文中，LayerNorm SFU 的硬體行為應該這樣描述：
+Online Statistics (取代傳統 Stage 1)：資料 Stream 進來的同時，用並行加法器算 $\sum x$ 與 $\sum x^2$（注意 Accumulator 必須擴展到 48-bit 防止平方項溢位），同時把 $x_i$ 存入內部的 Ping-Pong SRAM。
+LUT-based RSQRT (橋接階段)：當最後一個元素進來（收到 TLAST 訊號），花 2 個 Cycles 將方差丟入 LUT + MAC (線性內插) 模組，直接查出 $\frac{1}{\sqrt{\sigma^2}}$。
+Streaming Affine (Stage 2)：立刻從 Ping-Pong SRAM 讀出 $x_i$，送入流水線進行減法（$-\mu$）、乘法（$\times \text{RSQRT}$）、乘法（$\times \gamma$）、加法（$+ \beta$），然後以每週期 1 筆的速度寫回 GLB。
+這樣的設計，完美解決了硬體除法器的面積痛點，又利用流水線將 Two-stage 長達 $H$ 個週期的延遲完全隱藏（Hide Latency）在吞吐量之下。

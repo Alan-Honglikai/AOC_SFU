@@ -1,0 +1,125 @@
+0
+40
++define+TEST_LN
++incdir+/home/alan/Desktop/aoc/sim
++incdir+/home/alan/Desktop/aoc/src
++itf+/opt/CIC/Synopsys/vcs/cur/linux64/lib/vcsdp_lite.tab
++vcsd1
++vpi
+-Mamsrun=
+-Masflags=
+-Mcc=gcc
+-Mcfl= -pipe -fPIC -O -I/opt/CIC/Synopsys/vcs/cur/include
+-Mcplusplus=g++
+-Mcrt0=
+-Mcrtn=
+-Mcsrc=
+-Mexternalobj=
+-Mldflags= -rdynamic
+-Mobjects= /opt/CIC/Synopsys/vcs/cur/linux64/lib/libvirsim.so /opt/CIC/Synopsys/vcs/cur/linux64/lib/liberrorinf.so /opt/CIC/Synopsys/vcs/cur/linux64/lib/libsnpsmalloc.so /opt/CIC/Synopsys/vcs/cur/linux64/lib/libvfs.so
+-Mout=simv
+-Msaverestoreobj=/opt/CIC/Synopsys/vcs/cur/linux64/lib/vcs_save_restore_new.o
+-Msyslibs=-ldl
+-Mvcsaceobjs=
+-Mxcflags= -pipe -fPIC -I/opt/CIC/Synopsys/vcs/cur/include
+-Mxllcflags=
+-Xvcs_run_simv=1
+-debug_access+all-memcbk
+-debug_region+cell
+-full64
+-gen_obj
+-picarchive
+-sverilog
+/opt/CIC/Synopsys/vcs/cur/linux64/bin/vcs1
+/home/alan/Desktop/aoc/src/sfu_pkg.sv
+/home/alan/Desktop/aoc/src/skid_buffer.sv
+/home/alan/Desktop/aoc/src/plf_unit_gelu.sv
+/home/alan/Desktop/aoc/src/plf_unit_shared.sv
+/home/alan/Desktop/aoc/src/gelu_sfu.sv
+/home/alan/Desktop/aoc/src/softmax_sfu.sv
+/home/alan/Desktop/aoc/src/layernorm_sfu.sv
+/home/alan/Desktop/aoc/src/sfu_top.sv
+/home/alan/Desktop/aoc/sim/tb_sfu_top.sv
+62
+__ETC_PROFILE_NIX_SOURCED=1
+XILINX_VIVADO=/tools/Xilinx/2025.2/Vivado
+XILINX_VITIS=/tools/Xilinx/2025.2/Vitis
+XILINX_HLS=/tools/Xilinx/2025.2/Vitis
+XDG_SESSION_TYPE=tty
+XDG_SESSION_ID=204
+XDG_SESSION_CLASS=user
+XDG_RUNTIME_DIR=/run/user/1000
+XDG_DATA_DIRS=/usr/share/gnome:/usr/local/share:/usr/share:/home/alan/.nix-profile/share:/nix/var/nix/profiles/default/share:/var/lib/snapd/desktop
+VSCODE_PYTHON_AUTOACTIVATE_GUARD=1
+VSCODE_IPC_HOOK_CLI=/run/user/1000/vscode-ipc-bddee6b9-70a3-439f-961a-e9701879b85e.sock
+VSCODE_GIT_IPC_HANDLE=/run/user/1000/vscode-git-64801e0169.sock
+VSCODE_GIT_ASKPASS_NODE=/home/alan/.vscode-server/cli/servers/Stable-6928394f91b684055b873eecb8bc281365131f1c/server/node
+VSCODE_GIT_ASKPASS_MAIN=/home/alan/.vscode-server/cli/servers/Stable-6928394f91b684055b873eecb8bc281365131f1c/server/extensions/git/dist/askpass-main.js
+VSCODE_GIT_ASKPASS_EXTRA_ARGS=
+VMR_MODE_FLAG=64
+VCS_PATHMAP_PRELOAD_DONE=1
+VCS_MX_HOME_INTERNAL=1
+VCS_MODE_FLAG=64
+VCS_HOME=/opt/CIC/Synopsys/vcs/cur
+VCS_EXEC_DONE=1
+VCS_DEPTH=0
+VCS_ARG_ADDED_FOR_TMP=1
+VCS_ARCH=linux64
+UNAME=/bin/uname
+TOOL_HOME=/opt/CIC/Synopsys/vcs/cur/linux64
+TERM_PROGRAM_VERSION=1.124.2
+TERM_PROGRAM=vscode
+SSH_CONNECTION=192.168.164.253 62717 192.168.164.35 22
+SSH_CLIENT=192.168.164.253 62717 22
+SSH_AUTH_SOCK=/tmp/ssh-tTNKcBEnI1lX/agent.2847
+SSH_AGENT_PID=2849
+SNPS_VCS_PYTHON3=/opt/CIC/Synopsys/vcs/cur/linux64/bin/Python-3.6.1/bin/python3
+SNPS_VCS_CLANG_PATH=/opt/CIC/Synopsys/vcs/cur/linux64/clang
+SNPS_INTERNAL_VCS_LINUX_OS=ubuntu
+SCRNAME=vcs
+SCRIPT_NAME=vcs
+OVA_UUM=0
+NVM_INC=/home/alan/.nvm/versions/node/v20.20.2/include/node
+NVM_DIR=/home/alan/.nvm
+NVM_CD_FLAGS=
+NVM_BIN=/home/alan/.nvm/versions/node/v20.20.2/bin
+NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+NIX_PROFILES=/nix/var/nix/profiles/default /home/alan/.nix-profile
+MFLAGS=
+MAKE_TERMOUT=/dev/pts/2
+MAKE_TERMERR=/dev/pts/2
+MAKEOVERRIDES=${-*-command-variables-*-}
+MAKELEVEL=1
+MAKEFLAGS= -- LN=1
+LN=/bin/ln
+LESSOPEN=| /usr/bin/lesspipe %s
+LESSCLOSE=/usr/bin/lesspipe %s %s
+LC_ALL=C
+GIT_ASKPASS=/home/alan/.vscode-server/cli/servers/Stable-6928394f91b684055b873eecb8bc281365131f1c/server/extensions/git/dist/askpass.sh
+GEMINI_CLI_IDE_WORKSPACE_PATH=/home/alan/Desktop/aoc
+GEMINI_CLI_IDE_SERVER_PORT=36823
+GEMINI_CLI_IDE_AUTH_TOKEN=f6203c6e-fc5c-4e0c-a80b-a41c77efff43
+FNP_IP_ENV=1
+DEBUGINFOD_URLS=https://debuginfod.ubuntu.com 
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+COLORTERM=truecolor
+0
+0
+10
+1781541002 /home/alan/Desktop/aoc/sim/tb_sfu_top.sv
+1781101669 /home/alan/Desktop/aoc/src/sfu_top.sv
+1781538859 /home/alan/Desktop/aoc/src/layernorm_sfu.sv
+1781541207 /home/alan/Desktop/aoc/src/softmax_sfu.sv
+1781101631 /home/alan/Desktop/aoc/src/gelu_sfu.sv
+1781536953 /home/alan/Desktop/aoc/src/plf_unit_shared.sv
+1781101628 /home/alan/Desktop/aoc/src/plf_unit_gelu.sv
+1781098532 /home/alan/Desktop/aoc/src/skid_buffer.sv
+1781101620 /home/alan/Desktop/aoc/src/sfu_pkg.sv
+1693040877 /opt/CIC/Synopsys/vcs/cur/linux64/lib/vcsdp_lite.tab
+4
+1693043931 /opt/CIC/Synopsys/vcs/cur/linux64/lib/libvirsim.so
+1693042805 /opt/CIC/Synopsys/vcs/cur/linux64/lib/liberrorinf.so
+1693042720 /opt/CIC/Synopsys/vcs/cur/linux64/lib/libsnpsmalloc.so
+1693042802 /opt/CIC/Synopsys/vcs/cur/linux64/lib/libvfs.so
+1781607662 simv.daidir
+-1 partitionlib
