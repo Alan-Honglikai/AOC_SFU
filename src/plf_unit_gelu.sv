@@ -3,6 +3,7 @@
 module plf_unit_gelu (
     input  logic                    clk,
     input  logic                    rst_n,
+    input  logic                    en, // clock enable / pipeline control
     input  logic                    in_valid,
     input  logic signed [15:0]      in_x,
     
@@ -79,7 +80,7 @@ module plf_unit_gelu (
             s1_b     <= '0;
             s1_k     <= '0;
             s1_r     <= '0;
-        end else begin
+        end else if (en) begin
             s1_valid <= in_valid;
             s1_x     <= in_x;
             s1_b     <= b_selected;
@@ -104,7 +105,7 @@ module plf_unit_gelu (
         if (!rst_n) begin
             out_valid <= 1'b0;
             out_y     <= '0;
-        end else begin
+        end else if (en) begin
             out_valid <= s1_valid;
             out_y     <= s1_valid ? y_calc : '0;
         end

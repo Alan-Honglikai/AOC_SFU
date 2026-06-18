@@ -6,7 +6,11 @@ module plf_unit_shared (
     input  logic                    in_valid,
     input  logic                    mode, // 0 for Softmax (1/x), 1 for LayerNorm (1/sqrt(x))
     input  logic signed [15:0]      in_x,
-    
+
+    // Handshake: HIGH when this unit can accept a new input.
+    // LOW when the 2-cycle pipeline is fully occupied (both stages busy).
+    output logic                    in_ready,
+
     output logic                    out_valid,
     output logic signed [15:0]      out_y
 );
@@ -112,5 +116,14 @@ module plf_unit_shared (
             end
         end
     end
+
+    // -------------------------------------------------------------------------
+    // in_ready: HIGH when the pipeline can accept a new input.
+    //   - Stage 1 is empty (!s1_valid):           always ready.
+    //   - Stage 1 is occupied but stage 2 is free: the s1 entry will drain into
+    //     s2 on the next cycle, so we can still accept a new entry into s1.
+    //   - Both stages occupied:                   NOT ready (would overwrite s1).
+    // -------------------------------------------------------------------------
+    assign in_ready = !s1_valid | !out_valid;
 
 endmodule

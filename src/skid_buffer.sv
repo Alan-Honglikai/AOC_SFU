@@ -38,33 +38,29 @@ module skid_buffer #(
             s_last_reg  <= 1'b0;
             s_valid_reg <= 1'b0;
         end else begin
-            // If skid buffer is empty
-            if (!s_valid_reg) begin
-                if (m_ready) begin
-                    // Normal path: data passes directly or is captured in main reg
-                    if (s_valid) begin
-                        r_data  <= s_data;
-                        r_last  <= s_last;
-                        r_valid <= 1'b1;
-                    end else begin
-                        r_valid <= 1'b0;
-                    end
-                end else begin
-                    // Stalled downstream, but input is valid: skid it!
-                    if (s_valid && r_valid) begin
-                        s_data_reg  <= s_data;
-                        s_last_reg  <= s_last;
-                        s_valid_reg <= 1'b1;
-                    end
-                end
-            end else begin
-                // Skid buffer is full. We are waiting for m_ready to clear main reg
-                if (m_ready) begin
-                    // Shift skid register to main register
+            if (m_ready || !r_valid) begin
+                // We can accept new data into the main register
+                if (s_valid_reg) begin
+                    // Read from skid register
                     r_data      <= s_data_reg;
                     r_last      <= s_last_reg;
                     r_valid     <= 1'b1;
                     s_valid_reg <= 1'b0;
+                end else if (s_valid) begin
+                    // Read from input
+                    r_data  <= s_data;
+                    r_last  <= s_last;
+                    r_valid <= 1'b1;
+                end else begin
+                    r_valid <= 1'b0;
+                end
+            end else begin
+                // m_ready is 0 and r_valid is 1: main register is full
+                if (s_valid && !s_valid_reg) begin
+                    // Capture input in skid register
+                    s_data_reg  <= s_data;
+                    s_last_reg  <= s_last;
+                    s_valid_reg <= 1'b1;
                 end
             end
         end

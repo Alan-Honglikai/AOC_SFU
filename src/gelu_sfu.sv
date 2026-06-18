@@ -56,6 +56,7 @@ module gelu_sfu (
             plf_unit_gelu u_plf (
                 .clk      (clk),
                 .rst_n    (rst_n),
+                .en       (plf_enable),
                 .in_valid (skid_valid && plf_enable),
                 .in_x     (skid_data[lane*16 +: 16]),
                 .out_valid(plf_valid_out[lane]),

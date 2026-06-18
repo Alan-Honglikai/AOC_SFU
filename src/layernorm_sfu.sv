@@ -23,6 +23,7 @@ module layernorm_sfu (
     // Interface to Shared PLF Unit 4 (for 1/sqrt(x))
     output logic                    plf4_req_valid,
     output logic signed [15:0]      plf4_req_x,
+    input  logic                    plf4_grant,
     input  logic                    plf4_resp_valid,
     input  logic signed [15:0]      plf4_resp_y
 );
@@ -38,9 +39,31 @@ module layernorm_sfu (
         BUF_AFFINE  = 3'd4
     } buf_state_t;
 
-    // Buffers and status
-    logic signed [15:0] buf0_data[0:7];
-    logic signed [15:0] buf1_data[0:7];
+    // --------------------------------------------------------------------------
+    // Ping-Pong SRAM instances (dual-port block RAM, 2 entries of 64-bit each)
+    // --------------------------------------------------------------------------
+    logic        buf0_wen,  buf1_wen;
+    logic        buf0_waddr, buf1_waddr;
+    logic [63:0] buf0_wdata, buf1_wdata;
+    logic        buf0_ren,  buf1_ren;
+    logic        buf0_raddr, buf1_raddr;
+    logic [63:0] buf0_rdata, buf1_rdata;
+
+    sram_dual_port #(.DATA_WIDTH(64), .DEPTH(2), .ADDR_WIDTH(1)) u_buf0 (
+        .clk_a   (clk),      .rst_a_n (rst_n),
+        .wen_a   (buf0_wen), .addr_a  (buf0_waddr), .wdata_a (buf0_wdata),
+        .clk_b   (clk),
+        .ren_b   (buf0_ren), .addr_b  (buf0_raddr), .rdata_b (buf0_rdata)
+    );
+
+    sram_dual_port #(.DATA_WIDTH(64), .DEPTH(2), .ADDR_WIDTH(1)) u_buf1 (
+        .clk_a   (clk),      .rst_a_n (rst_n),
+        .wen_a   (buf1_wen), .addr_a  (buf1_waddr), .wdata_a (buf1_wdata),
+        .clk_b   (clk),
+        .ren_b   (buf1_ren), .addr_b  (buf1_raddr), .rdata_b (buf1_rdata)
+    );
+
+    // Buffer metadata registers
     buf_state_t         buf0_state;
     buf_state_t         buf1_state;
 
@@ -65,9 +88,30 @@ module layernorm_sfu (
     logic read_buf_sel;  // 0 or 1
     logic write_slice;   // 0 or 1 (2 slices of 4 elements = 8 elements)
 
+    // Forward declared to avoid compilation errors
+    logic        m_out_valid;
+    logic        m_out_ready;
+    logic [63:0] m_out_data;
+    logic        m_out_last;
+
+    // --------------------------------------------------------------------------
+    // Skid buffer at input (s_axis -> internal)
+    // --------------------------------------------------------------------------
+    logic        int_tvalid, int_tready;
+    logic [63:0] int_tdata;
+    logic        int_tlast;
+
+    skid_buffer #(.DATA_WIDTH(65)) u_in_skid (
+        .clk      (clk),     .rst_n   (rst_n),
+        .s_valid  (s_axis_tvalid), .s_ready (s_axis_tready),
+        .s_data   ({s_axis_tlast, s_axis_tdata}), .s_last (1'b0),
+        .m_valid  (int_tvalid),    .m_ready (int_tready),
+        .m_data   ({int_tlast, int_tdata}),       .m_last (/* unused */)
+    );
+
     // Handshake logic
-    assign s_axis_tready = (write_buf_sel == 0) ? (buf0_state == BUF_IDLE || buf0_state == BUF_WRITING) :
-                                                  (buf1_state == BUF_IDLE || buf1_state == BUF_WRITING);
+    assign int_tready = (write_buf_sel == 0) ? (buf0_state == BUF_IDLE || buf0_state == BUF_WRITING) :
+                                               (buf1_state == BUF_IDLE || buf1_state == BUF_WRITING);
 
     // Temporary variables for incoming slice
     logic signed [15:0] in_x[0:3];
@@ -78,7 +122,7 @@ module layernorm_sfu (
     // Parallel Adder Trees for statistics
     always_comb begin
         for (int i = 0; i < 4; i++) begin
-            in_x[i] = s_axis_tdata[i*16 +: 16];
+            in_x[i] = int_tdata[i*16 +: 16];
             // Compute square in full precision Q16.16 to prevent overflow
             x2[i]   = $signed(in_x[i]) * $signed(in_x[i]);
         end
@@ -120,6 +164,24 @@ module layernorm_sfu (
         end
     end
 
+    // SRAM write-side control
+    always_comb begin
+        buf0_wen   = 1'b0;
+        buf0_waddr = write_slice;
+        buf0_wdata = int_tdata;
+        buf1_wen   = 1'b0;
+        buf1_waddr = write_slice;
+        buf1_wdata = int_tdata;
+        
+        if (int_tvalid && int_tready) begin
+            if (write_buf_sel == 0) begin
+                buf0_wen = 1'b1;
+            end else begin
+                buf1_wen = 1'b1;
+            end
+        end
+    end
+
     // Buffer Write / Stage 1 FSM (Online Statistics)
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -135,28 +197,16 @@ module layernorm_sfu (
             buf1_mean     <= '0;
             buf0_var      <= '0;
             buf1_var      <= '0;
-            for (int i = 0; i < 8; i++) begin
-                buf0_data[i] <= '0;
-                buf1_data[i] <= '0;
-            end
         end else begin
             // Upstream Write handshake
-            if (s_axis_tvalid && s_axis_tready) begin
+            if (int_tvalid && int_tready) begin
                 if (write_buf_sel == 0) begin
                     buf0_state <= BUF_WRITING;
                     if (write_slice == 0) begin
-                        buf0_data[0] <= in_x[0];
-                        buf0_data[1] <= in_x[1];
-                        buf0_data[2] <= in_x[2];
-                        buf0_data[3] <= in_x[3];
                         buf0_sum     <= slice_sum;
                         buf0_sq_sum  <= slice_sq_sum;
                         write_slice  <= 1'b1;
                     end else begin
-                        buf0_data[4] <= in_x[0];
-                        buf0_data[5] <= in_x[1];
-                        buf0_data[6] <= in_x[2];
-                        buf0_data[7] <= in_x[3];
                         buf0_mean    <= mean_val;
                         buf0_var     <= var_val;
                         
@@ -167,18 +217,10 @@ module layernorm_sfu (
                 end else begin
                     buf1_state <= BUF_WRITING;
                     if (write_slice == 0) begin
-                        buf1_data[0] <= in_x[0];
-                        buf1_data[1] <= in_x[1];
-                        buf1_data[2] <= in_x[2];
-                        buf1_data[3] <= in_x[3];
                         buf1_sum     <= slice_sum;
                         buf1_sq_sum  <= slice_sq_sum;
                         write_slice  <= 1'b1;
                     end else begin
-                        buf1_data[4] <= in_x[0];
-                        buf1_data[5] <= in_x[1];
-                        buf1_data[6] <= in_x[2];
-                        buf1_data[7] <= in_x[3];
                         buf1_mean    <= mean_val;
                         buf1_var     <= var_val;
                         
@@ -190,23 +232,22 @@ module layernorm_sfu (
             end
             
             // Post-read clear
-            if (buf0_state == BUF_AFFINE && m_axis_tvalid && m_axis_tready && m_axis_tlast) begin
+            if (buf0_state == BUF_AFFINE && m_out_valid && m_out_ready && m_out_last && (read_buf_sel == 0)) begin
                 buf0_state <= BUF_IDLE;
                 buf0_sum   <= '0;
                 buf0_sq_sum<= '0;
             end
-            if (buf1_state == BUF_AFFINE && m_axis_tvalid && m_axis_tready && m_axis_tlast) begin
+            if (buf1_state == BUF_AFFINE && m_out_valid && m_out_ready && m_out_last && (read_buf_sel == 1)) begin
                 buf1_state <= BUF_IDLE;
                 buf1_sum   <= '0;
                 buf1_sq_sum<= '0;
             end
             
             // Handle PLF Unit 4 transitions (RSQRT Bridge)
-            // Transition directly if the buffer is READY and we are granting plf4_req
-            if (buf0_state == BUF_READY) begin
+            if (buf0_state == BUF_READY && plf4_grant) begin
                 buf0_state <= BUF_RSQRT;
             end
-            if (buf1_state == BUF_READY && buf0_state != BUF_READY) begin
+            if (buf1_state == BUF_READY && plf4_grant && (buf0_state != BUF_READY)) begin
                 buf1_state <= BUF_RSQRT;
             end
             
@@ -228,34 +269,64 @@ module layernorm_sfu (
         plf4_req_x     = '0;
         if (buf0_state == BUF_READY) begin
             plf4_req_valid = 1'b1;
-            // Add epsilon to prevent division by zero: in Q8.8, 16'h0001 is 1/256
             plf4_req_x     = buf0_var + 16'h0001;
         end else if (buf1_state == BUF_READY) begin
             plf4_req_valid = 1'b1;
             plf4_req_x     = buf1_var + 16'h0001;
         end
         
-        // Clamp plf4_req_x to 16.0 (16'h1000) to prevent out-of-bounds negative extrapolation
         if (plf4_req_x > 16'h1000) begin
             plf4_req_x = 16'h1000;
         end
     end
 
-    // Stage 2: Readout / Streaming Affine Datapath
-    logic read_slice; // 0 or 1
-    
+    // Read pipeline registers
+    logic        rd_slice;   // 0 or 1
+    logic        sram_rdata_valid;
+    logic        sram_rdata_last;
+
+    // SRAM Read controls
+    assign buf0_ren   = (read_buf_sel == 0) && (buf0_state == BUF_AFFINE) && (!sram_rdata_valid || m_out_ready);
+    assign buf0_raddr = rd_slice;
+
+    assign buf1_ren   = (read_buf_sel == 1) && (buf1_state == BUF_AFFINE) && (!sram_rdata_valid || m_out_ready);
+    assign buf1_raddr = rd_slice;
+
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            read_buf_sel <= 1'b0;
-            read_slice   <= 1'b0;
+            rd_slice         <= 1'b0;
+            sram_rdata_valid <= 1'b0;
+            sram_rdata_last  <= 1'b0;
+            read_buf_sel     <= 1'b0;
         end else begin
-            if (m_axis_tvalid && m_axis_tready) begin
-                if (read_slice == 0) begin
-                    read_slice <= 1'b1;
-                end else begin
-                    read_slice   <= 1'b0;
-                    read_buf_sel <= ~read_buf_sel; // toggle readout buffer
+            logic active_affine;
+            active_affine = (read_buf_sel == 0) ? (buf0_state == BUF_AFFINE) : (buf1_state == BUF_AFFINE);
+
+            if (active_affine) begin
+                if (!sram_rdata_valid || m_out_ready) begin
+                    if (sram_rdata_valid && sram_rdata_last) begin
+                        sram_rdata_valid <= 1'b0;
+                        sram_rdata_last  <= 1'b0;
+                        rd_slice         <= 1'b0;
+                    end else if (rd_slice == 1'b0) begin
+                        sram_rdata_valid <= 1'b1;
+                        sram_rdata_last  <= 1'b0;
+                        rd_slice         <= 1'b1;
+                    end else begin
+                        sram_rdata_valid <= 1'b1;
+                        sram_rdata_last  <= 1'b1;
+                        rd_slice         <= 1'b0;
+                    end
                 end
+            end else begin
+                sram_rdata_valid <= 1'b0;
+                sram_rdata_last  <= 1'b0;
+                rd_slice         <= 1'b0;
+            end
+
+            // Toggle read buffer ONLY when the entire readout of the active buffer completes
+            if (m_out_valid && m_out_ready && m_out_last) begin
+                read_buf_sel <= ~read_buf_sel;
             end
         end
     end
@@ -264,38 +335,23 @@ module layernorm_sfu (
     logic signed [15:0] active_data[0:3];
     logic signed [15:0] active_mean;
     logic signed [15:0] active_rsqrt;
+    logic [63:0]        active_sram_rdata;
+    assign active_sram_rdata = (read_buf_sel == 0) ? buf0_rdata : buf1_rdata;
+    assign active_mean       = (read_buf_sel == 0) ? buf0_mean : buf1_mean;
+    assign active_rsqrt      = (read_buf_sel == 0) ? buf0_rsqrt : buf1_rsqrt;
     
     always_comb begin
-        m_axis_tvalid = 1'b0;
-        m_axis_tdata  = '0;
-        m_axis_tlast  = 1'b0;
-        active_mean   = '0;
-        active_rsqrt  = '0;
-        for (int i = 0; i < 4; i++) active_data[i] = '0;
-        
-        if (read_buf_sel == 0 && buf0_state == BUF_AFFINE) begin
-            m_axis_tvalid = 1'b1;
-            active_mean   = buf0_mean;
-            active_rsqrt  = buf0_rsqrt;
-            m_axis_tlast  = read_slice;
-            if (read_slice == 0) begin
-                for (int i = 0; i < 4; i++) active_data[i] = buf0_data[i];
-            end else begin
-                for (int i = 0; i < 4; i++) active_data[i] = buf0_data[i+4];
-            end
-        end else if (read_buf_sel == 1 && buf1_state == BUF_AFFINE) begin
-            m_axis_tvalid = 1'b1;
-            active_mean   = buf1_mean;
-            active_rsqrt  = buf1_rsqrt;
-            m_axis_tlast  = read_slice;
-            if (read_slice == 0) begin
-                for (int i = 0; i < 4; i++) active_data[i] = buf1_data[i];
-            end else begin
-                for (int i = 0; i < 4; i++) active_data[i] = buf1_data[i+4];
-            end
+        for (int i = 0; i < 4; i++) begin
+            active_data[i] = active_sram_rdata[i*16 +: 16];
         end
-        
-        // Streaming Affine calculation: y = (x - mean) * rsqrt * gamma + beta
+    end
+
+    assign m_out_valid = sram_rdata_valid;
+    assign m_out_last  = sram_rdata_last;
+
+    // Streaming Affine calculation: y = (x - mean) * rsqrt * gamma + beta
+    always_comb begin
+        m_out_data = '0;
         for (int i = 0; i < 4; i++) begin
             logic signed [15:0] diff;
             logic signed [15:0] norm_val;
@@ -310,8 +366,19 @@ module layernorm_sfu (
             beta_val   = in_beta[i*16 +: 16];
             
             scale_val  = fp_mul(norm_val, gamma_val);
-            m_axis_tdata[i*16 +: 16] = scale_val + beta_val;
+            m_out_data[i*16 +: 16] = scale_val + beta_val;
         end
     end
+
+    // --------------------------------------------------------------------------
+    // Output skid buffer
+    // --------------------------------------------------------------------------
+    skid_buffer #(.DATA_WIDTH(65)) u_out_skid (
+        .clk      (clk),       .rst_n   (rst_n),
+        .s_valid  (m_out_valid), .s_ready (m_out_ready),
+        .s_data   ({m_out_last, m_out_data}), .s_last (1'b0),
+        .m_valid  (m_axis_tvalid), .m_ready (m_axis_tready),
+        .m_data   ({m_axis_tlast, m_axis_tdata}), .m_last (/* unused */)
+    );
 
 endmodule

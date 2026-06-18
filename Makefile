@@ -15,6 +15,8 @@ RSLT_DIR     := build_vcs
 TB_FILE      := $(ROOT_DIR)/$(TB_DIR)/tb_sfu_top.sv
 SRC_FILES    := $(ROOT_DIR)/$(SRC_DIR)/sfu_pkg.sv \
                 $(ROOT_DIR)/$(SRC_DIR)/skid_buffer.sv \
+                $(ROOT_DIR)/$(SRC_DIR)/fifo_async.sv \
+                $(ROOT_DIR)/$(SRC_DIR)/sram_dual_port.sv \
                 $(ROOT_DIR)/$(SRC_DIR)/plf_unit_gelu.sv \
                 $(ROOT_DIR)/$(SRC_DIR)/plf_unit_shared.sv \
                 $(ROOT_DIR)/$(SRC_DIR)/gelu_sfu.sv \
