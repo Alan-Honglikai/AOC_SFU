@@ -138,13 +138,16 @@ module fifo_async #(
         end
     end
 
+    logic rempty_n;
+    assign rempty = !rempty_n;
+
     // Empty detection (registered):
     // Empty when the next read gray pointer equals the synced write gray pointer.
     always_ff @(posedge rclk or negedge rrst_n) begin
         if (!rrst_n) begin
-            rempty <= 1'b1;
+            rempty_n <= 1'b0;
         end else begin
-            rempty <= (rgray_next == wgray_sync2_r);
+            rempty_n <= !(rgray_next == wgray_sync2_r);
         end
     end
 

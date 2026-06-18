@@ -1,0 +1,33 @@
+#Set Design Environments
+puts "--- SOURCING PROJECT SYNOPSYS_DC.SETUP ---"
+
+set company "CIC"
+set designer "Student"
+
+set search_path [list . \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/NLDM \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/db \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/SynopsysDC/db \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/SynopsysDC \
+  /misc/techfile/TSRI_ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell \
+  /misc/techfile/TSRI_ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/NLDM]
+
+set target_library [list \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/NLDM/N16ADFP_StdCellss0p72vm40c.db \
+  /opt/CIC/Cell_Libraries/ADFP/Executable_Package/Collaterals/IP/stdcell/N16ADFP_StdCell/NLDM/N16ADFP_StdCellff0p88v125c.db]
+
+set link_library [list *]
+foreach lib $target_library {
+    lappend link_library $lib
+}
+lappend link_library dw_foundation.sldb
+
+set symbol_library    "generic_sdb"
+set synthetic_library "dw_foundation.sldb"
+
+set verilogout_no_tri true
+set hdlin_enable_presto_for_vhdl "TRUE"
+set sh_enable_line_editing true
+history keep 100
+alias h history

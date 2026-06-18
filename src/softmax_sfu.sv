@@ -222,7 +222,7 @@ module softmax_sfu (
     // --------------------------------------------------------------------------
     // Buffer Write / Update FSM
     // --------------------------------------------------------------------------
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             buf0_state    <= BUF_IDLE;
             buf1_state    <= BUF_IDLE;
